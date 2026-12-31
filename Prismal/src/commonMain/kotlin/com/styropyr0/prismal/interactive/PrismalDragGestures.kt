@@ -30,7 +30,6 @@ suspend fun PointerInputScope.inspectPrismalDragGestures(
         val drag = initialDown
 
         onDragStart(down)
-        down.consume()
         onDrag(drag, Offset.Zero)
         val upEvent =
             drag(
