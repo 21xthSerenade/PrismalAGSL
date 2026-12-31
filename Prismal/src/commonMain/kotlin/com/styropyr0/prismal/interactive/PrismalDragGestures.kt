@@ -29,6 +29,10 @@ suspend fun PointerInputScope.inspectPrismalDragGestures(
         val down = awaitFirstDown(false)
         val drag = initialDown
 
+        // Claim the gesture in the initial pass so a scrolling parent
+        // cannot take it, but leave the main-pass change unconsumed or
+        // the drag loop below sees a consumed change and exits.
+        initialDown.consume()
         onDragStart(down)
         onDrag(drag, Offset.Zero)
         val upEvent =
