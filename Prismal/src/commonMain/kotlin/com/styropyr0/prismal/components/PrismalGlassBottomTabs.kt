@@ -32,7 +32,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecifiedFilter
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -135,11 +137,15 @@ fun PrismalGlassBottomTabs(
     dropletContentScaleX: Float = 0.92f,
     renderWithLowOverhead: Boolean = true,
     hapticFeedback: Boolean = LocalPrismalHapticFeedback.current,
+    barHeight: Dp = 64.dp,
+    dropletHeight: Dp = 56.dp,
+    containerColor: Color = Color.Unspecified,
     content: @Composable RowScope.() -> Unit
 ) {
     val isLightTheme = !isSystemInDarkTheme()
     val effectiveDropletTint = dropletContentTint ?: if (isLightTheme) Color(0xFF007AFF) else Color(0xFF409CFF)
-    val containerColor = if (isLightTheme) Color(0xFFFAFAFA).copy(0.4f)
+    val resolvedContainerColor = if (containerColor.isSpecified) containerColor
+    else if (isLightTheme) Color(0xFFFAFAFA).copy(0.4f)
     else Color(0xFF121212).copy(0.4f)
 
     val tabsBackdrop = rememberPrismalGlassLayer()
@@ -294,9 +300,9 @@ fun PrismalGlassBottomTabs(
                             scaleX = scale
                             scaleY = scale
                         },
-                        onDrawSurface = { drawRect(containerColor) }
+                        onDrawSurface = { drawRect(resolvedContainerColor) }
                     )
-                    .height(64.dp)
+                    .height(barHeight)
                     .fillMaxWidth()
                     .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -335,10 +341,10 @@ fun PrismalGlassBottomTabs(
                                 val progress = dampedDragAnimation.pressProgress
                                 PrismalSpecular.Default.copy(alpha = progress)
                             },
-                            onDrawSurface = { drawRect(containerColor) }
+                            onDrawSurface = { drawRect(resolvedContainerColor) }
                         )
                         .then(interactivePrismalSpecular.modifier)
-                        .height(56.dp)
+                        .height(dropletHeight)
                         .fillMaxWidth()
                         .padding(horizontal = 4.dp)
                         .then(
@@ -373,7 +379,7 @@ fun PrismalGlassBottomTabs(
                 }
                 .then(interactivePrismalSpecular.gestureModifier)
                 .then(dampedDragAnimation.modifier)
-                .height(56.dp)
+                .height(dropletHeight)
                 .fillMaxWidth(1f / tabsCount)
                 .then(
                     if (renderWithLowOverhead) {

@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
@@ -81,7 +82,14 @@ fun PrismalGlassSlider(
     trackColor: Color = Color.Unspecified,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    chromaticAberration: Float = 1f
+    chromaticAberration: Float = 1f,
+    thumbWidth: Dp = 40.dp,
+    thumbHeight: Dp = 24.dp,
+    trackHeight: Dp = 6.dp,
+    thumbRefractionHeight: Dp = 10.dp,
+    thumbRefractionAmount: Dp = 14.dp,
+    thumbBlurRadius: Dp = 8.dp,
+    pressedScale: Float = 1.5f
 ) {
     val density = LocalDensity.current
     val isLightTheme = !isSystemInDarkTheme()
@@ -144,7 +152,7 @@ fun PrismalGlassSlider(
                 valueRange = valueRange,
                 visibilityThreshold = visibilityThreshold,
                 initialScale = 1f,
-                pressedScale = 1.5f,
+                pressedScale = pressedScale,
                 onDragStarted = {
                     isDragging = true
                     didDrag = false
@@ -212,7 +220,7 @@ fun PrismalGlassSlider(
                             onValueChangeFinished?.invoke()
                         }
                     }
-                    .height(6.dp)
+                    .height(trackHeight)
                     .fillMaxWidth()
             )
 
@@ -220,7 +228,7 @@ fun PrismalGlassSlider(
                 Modifier
                     .clip(PrismalCapsule())
                     .background(resolvedAccentColor)
-                    .height(6.dp)
+                    .height(trackHeight)
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints)
                         val width =
@@ -262,16 +270,16 @@ fun PrismalGlassSlider(
                                     density = density,
                                     adaptiveLuminance = true,
                                     luminance = luminance(),
-                                    blurRadiusPx = with(density) { 8.dp.toPx() } * (1f - progress),
-                                    refractionHeightPx = with(density) { 10.dp.toPx() } * progress,
-                                    refractionAmountPx = with(density) { 14.dp.toPx() } * progress,
+                                    blurRadiusPx = with(density) { thumbBlurRadius.toPx() } * (1f - progress),
+                                    refractionHeightPx = with(density) { thumbRefractionHeight.toPx() } * progress,
+                                    refractionAmountPx = with(density) { thumbRefractionAmount.toPx() } * progress,
                                     chromaticAberration = chromaticAberration
                                 )
                             } else {
-                                prismalBlur(with(density) { 8.dp.toPx() } * (1f - progress))
+                                prismalBlur(with(density) { thumbBlurRadius.toPx() } * (1f - progress))
                                 prismalLens(
-                                    refractionHeight = with(density) { 10.dp.toPx() } * progress,
-                                    refractionAmount = with(density) { 14.dp.toPx() } * progress,
+                                    refractionHeight = with(density) { thumbRefractionHeight.toPx() } * progress,
+                                    refractionAmount = with(density) { thumbRefractionAmount.toPx() } * progress,
                                     chromaticAberration = chromaticAberration
                                 )
                             }
@@ -309,7 +317,7 @@ fun PrismalGlassSlider(
                             drawRect(Color.White.copy(alpha = 1f - progress))
                         }
                     )
-                    .size(40.dp, 24.dp)
+                    .size(thumbWidth, thumbHeight)
             )
         }
     }
