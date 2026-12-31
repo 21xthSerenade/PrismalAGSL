@@ -249,7 +249,6 @@ fun PrismalGlassSlider(
                                 .fastCoerceIn(-size.width / 4f, trackWidth - size.width * 3f / 4f) *
                                     if (isLtr) 1f else -1f
                     }
-                    .then(dampedDragAnimation.modifier)
                     .drawPrismalGlass(
                         backdrop = rememberPrismalMergedSource(
                             underlayBackdrop,
@@ -318,6 +317,7 @@ fun PrismalGlassSlider(
                         }
                     )
                     .size(thumbWidth, thumbHeight)
+                    .then(dampedDragAnimation.modifier)
             )
         }
     }
