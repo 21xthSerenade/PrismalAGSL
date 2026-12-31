@@ -24,6 +24,7 @@ suspend fun PointerInputScope.inspectPrismalDragGestures(
     awaitEachGesture {
         val down = awaitFirstDown(false)
         down.consume()
+        println("PRISMAL_DRAG start")
         onDragStart(down)
         onDrag(down, Offset.Zero)
         var pointer = down.id
@@ -31,11 +32,13 @@ suspend fun PointerInputScope.inspectPrismalDragGestures(
             val event = awaitPointerEvent()
             val change = event.changes.fastFirstOrNull { it.id == pointer } ?: break
             if (change.changedToUpIgnoreConsumed()) {
+                println("PRISMAL_DRAG end")
                 onDragEnd(change)
                 break
             }
             if (change.previousPosition != change.position) {
                 change.consume()
+                println("PRISMAL_DRAG move " + change.positionChange())
                 onDrag(change, change.positionChange())
             }
             pointer = change.id
