@@ -77,7 +77,10 @@ fun PrismalGlassSlider(
     adaptiveLuminance: Boolean = false,
     luminance: () -> Float = { 0.5f },
     hapticFeedback: Boolean = LocalPrismalHapticFeedback.current,
-    accentColor: Color = Color.Unspecified
+    accentColor: Color = Color.Unspecified,
+    trackColor: Color = Color.Unspecified,
+    steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null
 ) {
     val density = LocalDensity.current
     val isLightTheme = !isSystemInDarkTheme()
@@ -85,9 +88,18 @@ fun PrismalGlassSlider(
         if (accentColor.isSpecified) accentColor
         else if (isLightTheme) Color(0xFF0088FF)
         else Color(0xFF0091FF)
-    val trackColor =
-        if (isLightTheme) Color(0xFF787878).copy(0.2f)
+    val resolvedTrackColor =
+        if (trackColor.isSpecified) trackColor
+        else if (isLightTheme) Color(0xFF787878).copy(0.2f)
         else Color(0xFF787880).copy(0.36f)
+    fun snap(v: Float): Float {
+        if (steps <= 0) return v
+        val span = valueRange.endInclusive - valueRange.start
+        if (span <= 0f) return v
+        val stepSize = span / (steps + 1)
+        val snapped = valueRange.start + kotlin.math.round((v - valueRange.start) / stepSize) * stepSize
+        return snapped.fastCoerceIn(valueRange.start, valueRange.endInclusive)
+    }
 
     val trackBackdrop = rememberPrismalGlassLayer()
     val parentGlassLayer = LocalPrismalParentGlassLayer.current
@@ -116,7 +128,7 @@ fun PrismalGlassSlider(
                 lastHapticStep = step
                 haptics.scrub()
             }
-            onValueChange(next)
+            onValueChange(snap(next))
         }
         val trackWidthState = remember { mutableIntStateOf(0) }
         trackWidthState.intValue = trackWidth
@@ -141,6 +153,7 @@ fun PrismalGlassSlider(
                     if (didDrag) {
                         lastReportedValue = targetValue
                         emit(targetValue)
+                        onValueChangeFinished?.invoke()
                     }
                 },
                 onDrag = { _, dragAmount ->
@@ -184,7 +197,7 @@ fun PrismalGlassSlider(
             Box(
                 Modifier
                     .clip(PrismalCapsule())
-                    .background(trackColor)
+                    .background(resolvedTrackColor)
                     .pointerInput(animationScope, trackWidth, valueRange, isLtr) {
                         detectTapGestures { position ->
                             val delta =
@@ -195,6 +208,7 @@ fun PrismalGlassSlider(
                                     .coerceIn(valueRange)
                             dampedDragAnimation.animateToValue(targetValue)
                             emit(targetValue)
+                            onValueChangeFinished?.invoke()
                         }
                     }
                     .height(6.dp)
