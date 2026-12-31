@@ -80,7 +80,8 @@ fun PrismalGlassSlider(
     accentColor: Color = Color.Unspecified,
     trackColor: Color = Color.Unspecified,
     steps: Int = 0,
-    onValueChangeFinished: (() -> Unit)? = null
+    onValueChangeFinished: (() -> Unit)? = null,
+    chromaticAberration: Float = 1f
 ) {
     val density = LocalDensity.current
     val isLightTheme = !isSystemInDarkTheme()
@@ -264,14 +265,14 @@ fun PrismalGlassSlider(
                                     blurRadiusPx = with(density) { 8.dp.toPx() } * (1f - progress),
                                     refractionHeightPx = with(density) { 10.dp.toPx() } * progress,
                                     refractionAmountPx = with(density) { 14.dp.toPx() } * progress,
-                                    chromaticAberration = 1f
+                                    chromaticAberration = chromaticAberration
                                 )
                             } else {
                                 prismalBlur(with(density) { 8.dp.toPx() } * (1f - progress))
                                 prismalLens(
                                     refractionHeight = with(density) { 10.dp.toPx() } * progress,
                                     refractionAmount = with(density) { 14.dp.toPx() } * progress,
-                                    chromaticAberration = 1f
+                                    chromaticAberration = chromaticAberration
                                 )
                             }
                         },
