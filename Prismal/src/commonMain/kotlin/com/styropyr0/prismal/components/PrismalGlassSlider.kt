@@ -170,7 +170,7 @@ fun PrismalGlassSlider(
                             val fraction = (dragStartX / width.toFloat()).coerceIn(0f, 1f)
                             val target = if (isLtr) valueRange.start + span * fraction
                             else valueRange.endInclusive - span * fraction
-                            dampedDragAnimation.animateToValue(target)
+                            animateToValue(target)
                             emit(target)
                             onValueChangeFinished?.invoke()
                         }
