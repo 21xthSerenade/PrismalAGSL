@@ -83,6 +83,30 @@ class PrismalSpringMotion(
         return value
     }
 
+    /** Stationary-owner drag: reports pointer position in the owner's
+     *  coordinate space, which does not move with the thumb. */
+    fun stationaryModifier(
+        onPosition: (position: androidx.compose.ui.geometry.Offset) -> Unit,
+    ): Modifier = Modifier.pointerInput(Unit) {
+        inspectPrismalDragGestures(
+            onDragStart = { down ->
+                onDragStarted(down.position)
+                press()
+                onPosition(down.position)
+            },
+            onDragEnd = {
+                onDragStopped()
+                release()
+            },
+            onDragCancel = {
+                onDragStopped()
+                release()
+            }
+        ) { change, _ ->
+            onPosition(change.position)
+        }
+    }
+
     val modifier: Modifier = Modifier.pointerInput(Unit) {
         inspectPrismalDragGestures(
             onDragStart = { down ->

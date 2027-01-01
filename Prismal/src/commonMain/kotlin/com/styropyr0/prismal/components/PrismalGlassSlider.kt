@@ -139,6 +139,8 @@ fun PrismalGlassSlider(
             }
             onValueChange(snap(next))
         }
+        var dragStartX by remember { mutableFloatStateOf(0f) }
+        var dragStartValue by remember { mutableFloatStateOf(value()) }
         val trackWidthState = remember { mutableIntStateOf(0) }
         trackWidthState.intValue = trackWidth
         val dampedDragAnimation = remember(
@@ -153,12 +155,26 @@ fun PrismalGlassSlider(
                 visibilityThreshold = visibilityThreshold,
                 initialScale = 1f,
                 pressedScale = pressedScale,
-                onDragStarted = {
+                onDragStarted = { position ->
                     isDragging = true
                     didDrag = false
+                    dragStartX = position.x
+                    dragStartValue = targetValue
                 },
                 onDragStopped = {
                     isDragging = false
+                    if (!didDrag) {
+                        val width = trackWidthState.intValue
+                        if (width > 0) {
+                            val span = valueRange.endInclusive - valueRange.start
+                            val fraction = (dragStartX / width.toFloat()).coerceIn(0f, 1f)
+                            val target = if (isLtr) valueRange.start + span * fraction
+                            else valueRange.endInclusive - span * fraction
+                            dampedDragAnimation.animateToValue(target)
+                            emit(target)
+                            onValueChangeFinished?.invoke()
+                        }
+                    }
                     if (didDrag) {
                         lastReportedValue = targetValue
                         emit(targetValue)
@@ -240,6 +256,35 @@ fun PrismalGlassSlider(
             )
         }
 
+        // Stationary gesture owner: covers the whole slider and never
+        // moves, so pointer coordinates stay in parent space while the
+        // thumb's graphicsLayer translates and scales under the finger.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(thumbHeight)
+                .then(
+                    dampedDragAnimation.stationaryModifier { position ->
+                        if (!isDragging) return@stationaryModifier
+                        val width = trackWidthState.intValue
+                        if (width == 0) return@stationaryModifier
+                        val deltaX = position.x - dragStartX
+                        val span = valueRange.endInclusive - valueRange.start
+                        val delta = span * (deltaX / width.toFloat())
+                        val nextValue = (
+                            if (isLtr) dragStartValue + delta
+                            else dragStartValue - delta
+                        ).fastCoerceIn(valueRange.start, valueRange.endInclusive)
+                        if (deltaX != 0f) didDrag = true
+                        dampedDragAnimation.updateValue(nextValue)
+                        if (abs(nextValue - lastReportedValue) >= visibilityThreshold) {
+                            lastReportedValue = nextValue
+                            emit(nextValue)
+                        }
+                    },
+                ),
+        )
+
         if (motionFrame >= 0) {
             Box(
                 Modifier
@@ -317,7 +362,6 @@ fun PrismalGlassSlider(
                         }
                     )
                     .size(thumbWidth, thumbHeight)
-                    .then(dampedDragAnimation.modifier)
             )
         }
     }
