@@ -89,7 +89,8 @@ fun PrismalGlassSlider(
     thumbRefractionHeight: Dp = 10.dp,
     thumbRefractionAmount: Dp = 14.dp,
     thumbBlurRadius: Dp = 8.dp,
-    pressedScale: Float = 1.5f
+    pressedScale: Float = 1.5f,
+    showIdleThumb: Boolean = true
 ) {
     val density = LocalDensity.current
     val isLightTheme = !isSystemInDarkTheme()
@@ -358,7 +359,9 @@ fun PrismalGlassSlider(
                         },
                         onDrawSurface = {
                             val progress = dampedDragAnimation.pressProgress
-                            drawRect(Color.White.copy(alpha = 1f - progress))
+                            if (showIdleThumb) {
+                                drawRect(Color.White.copy(alpha = 1f - progress))
+                            }
                         }
                     )
                     .size(thumbWidth, thumbHeight)
