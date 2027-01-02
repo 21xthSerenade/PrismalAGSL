@@ -17,47 +17,61 @@ fun PrismalShader.asPrismalShaderHost(): RuntimeShader = (this as PrismalShaderH
 
 @SuppressLint("NewApi")
 internal class PrismalShaderHost(val shader: RuntimeShader) : PrismalShader {
-    override fun setFloatUniform(name: String, value: Float) {
-        shader.setFloatUniform(name, value)
-    }
+    // Last uploaded values, so an unchanged uniform is not re-uploaded on
+    // every effect rebuild. The compiled program itself is cached by
+    // PrismalShaderCache for the life of the surface.
+    private val floatUniforms = mutableMapOf<String, FloatArray>()
+    private val intUniforms = mutableMapOf<String, IntArray>()
+    private val colorUniforms = mutableMapOf<String, Int>()
 
-    override fun setFloatUniform(name: String, value1: Float, value2: Float) {
-        shader.setFloatUniform(name, value1, value2)
-    }
-
-    override fun setFloatUniform(name: String, value1: Float, value2: Float, value3: Float) {
-        shader.setFloatUniform(name, value1, value2, value3)
-    }
-
-    override fun setFloatUniform(name: String, value1: Float, value2: Float, value3: Float, value4: Float) {
-        shader.setFloatUniform(name, value1, value2, value3, value4)
-    }
-
-    override fun setFloatUniform(name: String, values: FloatArray) {
+    private fun uploadFloat(name: String, values: FloatArray) {
+        val previous = floatUniforms[name]
+        if (previous != null && previous.contentEquals(values)) return
+        floatUniforms[name] = values.copyOf()
         shader.setFloatUniform(name, values)
     }
 
-    override fun setIntUniform(name: String, value: Int) {
-        shader.setIntUniform(name, value)
-    }
-
-    override fun setIntUniform(name: String, value1: Int, value2: Int) {
-        shader.setIntUniform(name, value1, value2)
-    }
-
-    override fun setIntUniform(name: String, value1: Int, value2: Int, value3: Int) {
-        shader.setIntUniform(name, value1, value2, value3)
-    }
-
-    override fun setIntUniform(name: String, value1: Int, value2: Int, value3: Int, value4: Int) {
-        shader.setIntUniform(name, value1, value2, value3, value4)
-    }
-
-    override fun setIntUniform(name: String, values: IntArray) {
+    private fun uploadInt(name: String, values: IntArray) {
+        val previous = intUniforms[name]
+        if (previous != null && previous.contentEquals(values)) return
+        intUniforms[name] = values.copyOf()
         shader.setIntUniform(name, values)
     }
 
+    override fun setFloatUniform(name: String, value: Float) =
+        uploadFloat(name, floatArrayOf(value))
+
+    override fun setFloatUniform(name: String, value1: Float, value2: Float) =
+        uploadFloat(name, floatArrayOf(value1, value2))
+
+    override fun setFloatUniform(name: String, value1: Float, value2: Float, value3: Float) =
+        uploadFloat(name, floatArrayOf(value1, value2, value3))
+
+    override fun setFloatUniform(name: String, value1: Float, value2: Float, value3: Float, value4: Float) =
+        uploadFloat(name, floatArrayOf(value1, value2, value3, value4))
+
+    override fun setFloatUniform(name: String, values: FloatArray) =
+        uploadFloat(name, values)
+
+    override fun setIntUniform(name: String, value: Int) =
+        uploadInt(name, intArrayOf(value))
+
+    override fun setIntUniform(name: String, value1: Int, value2: Int) =
+        uploadInt(name, intArrayOf(value1, value2))
+
+    override fun setIntUniform(name: String, value1: Int, value2: Int, value3: Int) =
+        uploadInt(name, intArrayOf(value1, value2, value3))
+
+    override fun setIntUniform(name: String, value1: Int, value2: Int, value3: Int, value4: Int) =
+        uploadInt(name, intArrayOf(value1, value2, value3, value4))
+
+    override fun setIntUniform(name: String, values: IntArray) =
+        uploadInt(name, values)
+
     override fun setColorUniform(name: String, color: Color) {
-        shader.setColorUniform(name, color.toArgb())
+        val argb = color.toArgb()
+        if (colorUniforms[name] == argb) return
+        colorUniforms[name] = argb
+        shader.setColorUniform(name, argb)
     }
 }

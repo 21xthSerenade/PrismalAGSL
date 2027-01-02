@@ -36,5 +36,30 @@ fun PrismalGlassEffectProvider.prismalBlur(
     val impl = this as? PrismalGlassEffectScopeImpl
     impl?.hasBlur = true
     val layerRadius = radius * (impl?.backdropScale ?: 1f)
-    renderEffect = BlurEffect(renderEffect, layerRadius, layerRadius, edgeTreatment)
+    renderEffect = cachedBlurEffect(renderEffect, layerRadius, edgeTreatment)
+}
+
+private var lastBlurInput: androidx.compose.ui.graphics.RenderEffect? = null
+private var lastBlurRadius: Float = -1f
+private var lastBlurEdge: TileMode? = null
+private var lastBlurEffect: BlurEffect? = null
+
+/** Reuses the last blur chain when nothing it depends on changed. */
+private fun cachedBlurEffect(
+    input: androidx.compose.ui.graphics.RenderEffect?,
+    radius: Float,
+    edgeTreatment: TileMode,
+): BlurEffect {
+    val cached = lastBlurEffect
+    if (cached != null && lastBlurInput === input &&
+        lastBlurRadius == radius && lastBlurEdge == edgeTreatment
+    ) {
+        return cached
+    }
+    return BlurEffect(input, radius, radius, edgeTreatment).also {
+        lastBlurInput = input
+        lastBlurRadius = radius
+        lastBlurEdge = edgeTreatment
+        lastBlurEffect = it
+    }
 }

@@ -439,7 +439,9 @@ private class DrawPrismalGlassNode(
     private fun updateEffects() {
         if (!effectScope.size.isSpecified) return
 
-        val canDownsample = isRenderEffectSupported() && !isAGSLShaderSupported()
+        // Blur hides the half-resolution backdrop, AGSL lens included: its
+        // uniforms are scaled to the sampled layer in prismalLens.
+        val canDownsample = isRenderEffectSupported()
         effectScope.backdropScale = if (canDownsample) DownsampledBackdropScale else 1f
         effectScope.apply(effects)
         if (effectScope.backdropScale < 1f &&

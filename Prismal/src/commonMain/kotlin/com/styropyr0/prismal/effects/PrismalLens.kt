@@ -29,7 +29,9 @@ fun PrismalGlassEffectProvider.prismalLens(
     @FloatRange(from = 0.0) refractionHeight: Float,
     @FloatRange(from = 0.0) refractionAmount: Float,
     depthEffect: Boolean = false,
-    @FloatRange(from = 0.0, to = 1.0) chromaticAberration: Float = 0f
+    @FloatRange(from = 0.0, to = 1.0) chromaticAberration: Float = 0f,
+    /** Saturation folded into the lens pass, sparing a separate color pass. */
+    saturation: Float = 1f
 ) {
     if (!isAGSLShaderSupported()) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
@@ -55,13 +57,24 @@ fun PrismalGlassEffectProvider.prismalLens(
                         PrismalRectRefractionDispersionShader
                     )
                 }
+            // The backdrop layer may be sampled below full resolution when
+            // a blur is present; every geometric uniform scales with it.
+            val scale = (this as? com.styropyr0.prismal.PrismalGlassEffectScopeImpl)
+                ?.backdropScale ?: 1f
             shader.apply {
-                setFloatUniform("size", size.width, size.height)
-                setFloatUniform("offset", -padding, -padding)
-                setFloatUniform("cornerRadii", cornerRadii)
-                setFloatUniform("refractionHeight", refractionHeight)
-                setFloatUniform("refractionAmount", -refractionAmount)
+                setFloatUniform("size", size.width * scale, size.height * scale)
+                setFloatUniform("offset", -padding * scale, -padding * scale)
+                setFloatUniform(
+                    "cornerRadii",
+                    floatArrayOf(
+                        cornerRadii[0] * scale, cornerRadii[1] * scale,
+                        cornerRadii[2] * scale, cornerRadii[3] * scale,
+                    ),
+                )
+                setFloatUniform("refractionHeight", refractionHeight * scale)
+                setFloatUniform("refractionAmount", -refractionAmount * scale)
                 setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
+                setFloatUniform("saturation", saturation)
                 if (useDispersion) {
                     setFloatUniform("chromaticAberration", chromaticAberration)
                 }
@@ -71,6 +84,10 @@ fun PrismalGlassEffectProvider.prismalLens(
             throwUnsupportedSDFException()
         }
     effect(effect)
+    // The lens uniforms above are scaled to the sampled layer, so a blurred
+    // backdrop may stay downsampled instead of forcing full resolution.
+    (this as? com.styropyr0.prismal.PrismalGlassEffectScopeImpl)
+        ?.requiresFullResolution = false
 }
 
 private val PrismalGlassEffectProvider.cornerRadii: FloatArray?
