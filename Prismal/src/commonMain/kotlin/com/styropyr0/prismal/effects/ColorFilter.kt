@@ -45,14 +45,14 @@ fun PrismalGlassEffectProvider.colorControls(
 }
 
 private val colorControlsCache =
-    mutableMapOf<Triple<Float, Float, Float>, ColorMatrixColorFilter>()
+    mutableMapOf<Triple<Float, Float, Float>, ColorFilter>()
 
 /** One color matrix per controls triple, shared by every glass surface. */
 private fun cachedColorControlsFilter(
     brightness: Float,
     contrast: Float,
     saturation: Float,
-): ColorMatrixColorFilter = colorControlsCache.getOrPut(
+): ColorFilter = colorControlsCache.getOrPut(
     Triple(brightness, contrast, saturation),
 ) { colorControlsColorFilter(brightness, contrast, saturation) }
 
